@@ -3262,7 +3262,7 @@ function App() {
             <>
               {/* SAYAÇLAR */}
               <div className="v2-stats">
-                <div className="v2-st"><small>Şu an aktif</small><b className="v2-now">{nowCount ?? liveUsers.online1m}</b><span>son 1 dakika</span></div>
+                <div className="v2-st"><small>Şu an aktif</small><b className="v2-now">{scopeAll ? liveUsers.online1m : (nowCount ?? liveUsers.online1m)}</b><span>son 1 dakika</span></div>
                 <div className="v2-st"><small>Son 15 dakika</small><b>{liveUsers.online15m}</b><span>benzersiz cihaz</span></div>
                 <div className="v2-st"><small>Son 1 saat</small><b>{liveUsers.online1h}</b><span>benzersiz cihaz</span></div>
               </div>
@@ -3296,13 +3296,21 @@ function App() {
                 const row = (k, label, sub, d, color, opt) => ({ k, label, sub, color, opt, n: (d || {}).online1m || 0, n15: (d || {}).online15m || 0, n1h: (d || {}).online1h || 0 });
                 const cards = [];
                 if (scopeAll) {
-                  cards.push(splitCard("Uygulamaya göre", "Şu an aktif — tıkla: o uygulamanın izleme ekranı",
-                    appChips.map((a, i) => ({
-                      k: a.id, label: a.name || a.id, sub: a.packageName, n: chipCount(a.id) || 0,
+                  // Sayaçlarla aynı yanıttan: satırlar (kayıtsız dahil) üstteki toplamlara eşit olur
+                  const ba = liveUsers.byApp || [];
+                  const appRow = (id) => ba.find(x => x.id === id) || {};
+                  const other = appRow("_other");
+                  cards.push(splitCard("Uygulamaya göre", "Şu an aktif — tıkla: o uygulamanın izleme ekranı", [
+                    ...appChips.map((a, i) => ({
+                      k: a.id, label: a.name || a.id, sub: a.packageName,
+                      n: appRow(a.id).total || 0, n15: appRow(a.id).total15m || 0, n1h: appRow(a.id).total1h || 0,
                       color: ["#3c4fe0", "#7c5cd6", "#1f8a6e", "#d6416b", "#e0a030", "#0b6aa2"][i % 6],
                       av: <span className="pn-av lv-av" style={{ background: a.brandPrimary || "#a78bfa" }}>{String(a.name || a.id).trim().charAt(0).toLocaleUpperCase("tr")}</span>,
                       onClick: () => pickApp(a.id),
-                    }))));
+                    })),
+                    { k: "_other", label: "Kayıtsız paketler", sub: "apps.json'da olmayan / kimliksiz trafik", opt: true,
+                      n: other.total || 0, n15: other.total15m || 0, n1h: other.total1h || 0, color: BAR_COLORS.unknown },
+                  ]));
                 }
                 if (liveUsers.byMode) cards.push(splitCard("Uygulama moduna göre", "Şu an aktif — son 1 dakika", [
                   row("yt", "Müzik", "Normal arayüz", m.youtube, BAR_COLORS.music),
